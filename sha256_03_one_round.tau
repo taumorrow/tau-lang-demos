@@ -1,0 +1,89 @@
+# ============================================================================
+# SHA-256 IN TAU - 03 ONE ROUND
+# Eight words in, eight words out, nothing kept - and backwards
+# ============================================================================
+#
+# One round of SHA-256 takes the eight working words a .. h, one word w
+# of the message schedule and one round constant k, and gives eight
+# new words. In Tau it is a typed program without memory:
+#
+#   State  eight words a .. h          Feed  the words w and k
+#   the lines  new a = T1 + T2,  new e = d + T1,  and the six words
+#              that only move: new b = a, c = b, d = c, f = e,
+#              g = f, h = g
+#   where  T1 = h + Sigma1(e) + Ch(e, f, g) + k + w
+#          T2 = Sigma0(a) + Maj(a, b, c)
+#          Sigma1(e) = rotr(e,6) ^ rotr(e,11) ^ rotr(e,25)
+#          Sigma0(a) = rotr(a,2) ^ rotr(a,13) ^ rotr(a,22)
+#
+# Nothing is kept from one round to the next inside the program: the
+# state comes in as a record and goes out as a record.
+#
+# Records are compared as a whole: y = z for two State records means
+# all eight members are equal (the advanced ADT tutorial proves that
+# a tuple is exactly its members).
+#
+# Run me:  tau -q < sha256_03_one_round.tau
+# Verified against: Tau 0.7.0-alpha (alpha syntax may drift).
+# ============================================================================
+
+# EXPECTED-RESULTS: T F
+# EXPECTED-SOLVE: s a=1779033703 b=3144134277 c=1013904242 d=2773480762 e=1359893119 f=2600822924 g=528734635 h=1541459225
+# EXPECTED-FIELDS: out3[0] a=1567288269 b=1779033703 c=3144134277 d=1013904242 e=4197074466 f=1359893119 g=2600822924 h=528734635
+# EXPECTED-FIELDS: out3[1] a=1516951981 b=1567288269 c=1779033703 d=3144134277 e=2026797449 f=4197074466 g=1359893119 h=2600822924
+
+set charvar off
+# ============================================================================
+# 1. THE ROUND LOSES NOTHING
+# ============================================================================
+# Take two states and the same w and k. If the two rounds give the
+# same new state, were the two states the same?
+
+type w32 = bv[32]. type State = {a: w32, b: w32, c: w32, d: w32, e: w32, f: w32, g: w32, h: w32}. type Feed = {w: w32, k: w32}. n all s:State all u:State all x:Feed all y:State all z:State ((((y.a = ((s.h + (((s.e >> {6}:bv[32]) | (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) | (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) | (s.e << {7}:bv[32]))) + ((s.e & s.f) ^ ((s.e)' & s.g)) + x.k + x.w) + ((((s.a >> {2}:bv[32]) | (s.a << {30}:bv[32])) ^ ((s.a >> {13}:bv[32]) | (s.a << {19}:bv[32])) ^ ((s.a >> {22}:bv[32]) | (s.a << {10}:bv[32]))) + ((s.a & s.b) ^ (s.a & s.c) ^ (s.b & s.c))))) && (y.b = s.a) && (y.c = s.b) && (y.d = s.c) && (y.e = (s.d + (s.h + (((s.e >> {6}:bv[32]) | (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) | (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) | (s.e << {7}:bv[32]))) + ((s.e & s.f) ^ ((s.e)' & s.g)) + x.k + x.w))) && (y.f = s.e) && (y.g = s.f) && (y.h = s.g)) && ((z.a = ((u.h + (((u.e >> {6}:bv[32]) | (u.e << {26}:bv[32])) ^ ((u.e >> {11}:bv[32]) | (u.e << {21}:bv[32])) ^ ((u.e >> {25}:bv[32]) | (u.e << {7}:bv[32]))) + ((u.e & u.f) ^ ((u.e)' & u.g)) + x.k + x.w) + ((((u.a >> {2}:bv[32]) | (u.a << {30}:bv[32])) ^ ((u.a >> {13}:bv[32]) | (u.a << {19}:bv[32])) ^ ((u.a >> {22}:bv[32]) | (u.a << {10}:bv[32]))) + ((u.a & u.b) ^ (u.a & u.c) ^ (u.b & u.c))))) && (z.b = u.a) && (z.c = u.b) && (z.d = u.c) && (z.e = (u.d + (u.h + (((u.e >> {6}:bv[32]) | (u.e << {26}:bv[32])) ^ ((u.e >> {11}:bv[32]) | (u.e << {21}:bv[32])) ^ ((u.e >> {25}:bv[32]) | (u.e << {7}:bv[32]))) + ((u.e & u.f) ^ ((u.e)' & u.g)) + x.k + x.w))) && (z.f = u.e) && (z.g = u.f) && (z.h = u.g)) && (y = z)) -> (s = u))
+# => T
+# Yes, for all 2^256 states and all w, k. With w and k known, the
+# round is a shuffle of the states: it can be run backwards. Its
+# strength comes from the 64 rounds and the final addition (part 05).
+
+# ============================================================================
+# 2. CONTROL: SIX OF THE EIGHT NEW WORDS ARE ENOUGH
+# ============================================================================
+# Leave out new a and new e. Do the other six determine the state?
+
+type w32 = bv[32]. type State = {a: w32, b: w32, c: w32, d: w32, e: w32, f: w32, g: w32, h: w32}. type Feed = {w: w32, k: w32}. n all s:State all u:State all x:Feed all y:State all z:State ((((y.a = ((s.h + (((s.e >> {6}:bv[32]) | (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) | (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) | (s.e << {7}:bv[32]))) + ((s.e & s.f) ^ ((s.e)' & s.g)) + x.k + x.w) + ((((s.a >> {2}:bv[32]) | (s.a << {30}:bv[32])) ^ ((s.a >> {13}:bv[32]) | (s.a << {19}:bv[32])) ^ ((s.a >> {22}:bv[32]) | (s.a << {10}:bv[32]))) + ((s.a & s.b) ^ (s.a & s.c) ^ (s.b & s.c))))) && (y.b = s.a) && (y.c = s.b) && (y.d = s.c) && (y.e = (s.d + (s.h + (((s.e >> {6}:bv[32]) | (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) | (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) | (s.e << {7}:bv[32]))) + ((s.e & s.f) ^ ((s.e)' & s.g)) + x.k + x.w))) && (y.f = s.e) && (y.g = s.f) && (y.h = s.g)) && ((z.a = ((u.h + (((u.e >> {6}:bv[32]) | (u.e << {26}:bv[32])) ^ ((u.e >> {11}:bv[32]) | (u.e << {21}:bv[32])) ^ ((u.e >> {25}:bv[32]) | (u.e << {7}:bv[32]))) + ((u.e & u.f) ^ ((u.e)' & u.g)) + x.k + x.w) + ((((u.a >> {2}:bv[32]) | (u.a << {30}:bv[32])) ^ ((u.a >> {13}:bv[32]) | (u.a << {19}:bv[32])) ^ ((u.a >> {22}:bv[32]) | (u.a << {10}:bv[32]))) + ((u.a & u.b) ^ (u.a & u.c) ^ (u.b & u.c))))) && (z.b = u.a) && (z.c = u.b) && (z.d = u.c) && (z.e = (u.d + (u.h + (((u.e >> {6}:bv[32]) | (u.e << {26}:bv[32])) ^ ((u.e >> {11}:bv[32]) | (u.e << {21}:bv[32])) ^ ((u.e >> {25}:bv[32]) | (u.e << {7}:bv[32]))) + ((u.e & u.f) ^ ((u.e)' & u.g)) + x.k + x.w))) && (z.f = u.e) && (z.g = u.f) && (z.h = u.g)) && ((y.b = z.b) && (y.c = z.c) && (y.d = z.d) && (y.f = z.f) && (y.g = z.g) && (y.h = z.h))) -> (s = u))
+# => F
+# No. The six words that only move carry a, b, c, e, f, g; d and h
+# enter only through new e and new a.
+# ============================================================================
+# 3. RUNNING THE ROUND BACKWARDS
+# ============================================================================
+# Question 1 says the round can be run backwards. Ask the engine to do
+# it: the new state after the first round of the message "abc" is
+# given (eight numbers), together with w and k of that round. Which
+# state s does the round turn into it?
+
+type w32 = bv[32]. type State = {a: w32, b: w32, c: w32, d: w32, e: w32, f: w32, g: w32, h: w32}. type Feed = {w: w32, k: w32}. solve s:State = s && ({1567288269}:bv[32] = ((s.h + (((s.e >> {6}:bv[32]) | (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) | (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) | (s.e << {7}:bv[32]))) + ((s.e & s.f) ^ ((s.e)' & s.g)) + {1116352408}:bv[32] + {1633837952}:bv[32]) + ((((s.a >> {2}:bv[32]) | (s.a << {30}:bv[32])) ^ ((s.a >> {13}:bv[32]) | (s.a << {19}:bv[32])) ^ ((s.a >> {22}:bv[32]) | (s.a << {10}:bv[32]))) + ((s.a & s.b) ^ (s.a & s.c) ^ (s.b & s.c))))) && ({1779033703}:bv[32] = s.a) && ({3144134277}:bv[32] = s.b) && ({1013904242}:bv[32] = s.c) && ({4197074466}:bv[32] = (s.d + (s.h + (((s.e >> {6}:bv[32]) | (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) | (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) | (s.e << {7}:bv[32]))) + ((s.e & s.f) ^ ((s.e)' & s.g)) + {1116352408}:bv[32] + {1633837952}:bv[32]))) && ({1359893119}:bv[32] = s.e) && ({2600822924}:bv[32] = s.f) && ({528734635}:bv[32] = s.g)
+# The engine prints one line per member, s.a := ... to s.h := ...
+# (not in declaration order). The values are the eight start words IV
+# of SHA-256 - the state the first round starts from. Six of them are
+# in the query as the words that only move (the new b, c, d, f, g, h);
+# the engine finds the other two, d and h, from the new a and the
+# new e.
+# ============================================================================
+# THE RUN
+# Two rounds forward: the first two words of the message "abc" (part
+# 04 shows where they come from) and the first two constants. Record
+# 1 is the start state IV; record 2 is the output of record 1, typed
+# in again - the program keeps nothing, the reader carries the state.
+# In hexadecimal the first output starts a = 5d6aebcd and has
+# e = fa2a4622; NIST publishes examples with intermediate values for
+# "abc" that a reader can compare it with. The values in the header
+# come from sha256/reference.py.
+#
+# The run is the last thing in this file: a console stream reads every
+# further line as a round.
+# ============================================================================
+
+type w32 = bv[32]. type Step = {a: w32, b: w32, c: w32, d: w32, e: w32, f: w32, g: w32, h: w32, w: w32, k: w32}. type State = {a: w32, b: w32, c: w32, d: w32, e: w32, f: w32, g: w32, h: w32}. in3:Step := in console. out3:State := out console. run (out3[t].a = ((in3[t].h + (((in3[t].e >> {6}:bv[32]) | (in3[t].e << {26}:bv[32])) ^ ((in3[t].e >> {11}:bv[32]) | (in3[t].e << {21}:bv[32])) ^ ((in3[t].e >> {25}:bv[32]) | (in3[t].e << {7}:bv[32]))) + ((in3[t].e & in3[t].f) ^ ((in3[t].e)' & in3[t].g)) + in3[t].k + in3[t].w) + ((((in3[t].a >> {2}:bv[32]) | (in3[t].a << {30}:bv[32])) ^ ((in3[t].a >> {13}:bv[32]) | (in3[t].a << {19}:bv[32])) ^ ((in3[t].a >> {22}:bv[32]) | (in3[t].a << {10}:bv[32]))) + ((in3[t].a & in3[t].b) ^ (in3[t].a & in3[t].c) ^ (in3[t].b & in3[t].c))))) && (out3[t].b = in3[t].a) && (out3[t].c = in3[t].b) && (out3[t].d = in3[t].c) && (out3[t].e = (in3[t].d + (in3[t].h + (((in3[t].e >> {6}:bv[32]) | (in3[t].e << {26}:bv[32])) ^ ((in3[t].e >> {11}:bv[32]) | (in3[t].e << {21}:bv[32])) ^ ((in3[t].e >> {25}:bv[32]) | (in3[t].e << {7}:bv[32]))) + ((in3[t].e & in3[t].f) ^ ((in3[t].e)' & in3[t].g)) + in3[t].k + in3[t].w))) && (out3[t].f = in3[t].e) && (out3[t].g = in3[t].f) && (out3[t].h = in3[t].g)
+{ a: "1779033703", b: "3144134277", c: "1013904242", d: "2773480762", e: "1359893119", f: "2600822924", g: "528734635", h: "1541459225", w: "1633837952", k: "1116352408" }
+{ a: "1567288269", b: "1779033703", c: "3144134277", d: "1013904242", e: "4197074466", f: "1359893119", g: "2600822924", h: "528734635", w: "0", k: "1899447441" }

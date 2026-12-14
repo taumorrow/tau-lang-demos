@@ -1,0 +1,76 @@
+# ============================================================================
+# SHA-256 IN TAU - 07 LAMPORT KEYS
+# A one-time key pair from four hashes
+# ============================================================================
+#
+# A Lamport one-time signature needs nothing but a hash function. For
+# a message of n bits the signer picks 2n secrets: for every bit
+# position one secret for the bit 0 and one for the bit 1. The PUBLIC
+# key is the hash of each secret. To sign, the signer reveals, for
+# every position, the secret that belongs to the bit the message has
+# there. To check, anybody hashes each revealed secret and compares it
+# with the public key at that position and bit.
+#
+# Textbook knowledge, not shown here: forging needs a secret that was
+# not revealed, and that means finding an input to a given
+# fingerprint (part 00, Grover).
+# When the signed message is itself a fingerprint of a longer
+# message, the scheme also needs that nobody can find two messages
+# with the same fingerprint (part 00, collisions). Each key pair may
+# sign ONE message only: a second signature reveals more secrets.
+#
+# THIS EXAMPLE IS SMALL, AND SAYS SO: the message has 2 bits, so there
+# are 4 secrets of 32 bytes each. A real use signs a 256-bit
+# fingerprint: 512 secrets, 256 hashes to check. The secrets here are
+# fixed demo values: secret (i, b) is the SHA-256 of the text
+# "lamport demo secret i b" (sha256/reference.py). They are printed
+# below and are therefore not secret; a real key needs real
+# randomness.
+#
+# This part computes the public key: the block program of part 05,
+# one block per secret (steps 64, 128, 192, 256). A secret of 32 bytes
+# is one block: its 8 words, the word 0x80000000, six zero words and
+# the length 256.
+# The block program is the one of part 05.
+#
+# Run me:  tau -q < sha256_07_lamport_keys.tau
+# Verified against: Tau 0.7.0-alpha (alpha syntax may drift).
+# ============================================================================
+
+# EXPECTED-RESULTS:
+# EXPECTED-FIELDS: st[64] d0=2138649095 d1=725219389 d2=765547524 d3=2214349546 d4=2020108392 d5=1201384766 d6=1332902951 d7=4232651274
+# EXPECTED-FIELDS: st[128] d0=3058559620 d1=2616732725 d2=1614953036 d3=929763210 d4=1362780554 d5=2204603039 d6=2668502050 d7=1721629440
+# EXPECTED-FIELDS: st[192] d0=2518030639 d1=3151519771 d2=536732918 d3=2754282979 d4=61597586 d5=215859501 d6=2550215627 d7=1250223723
+# EXPECTED-FIELDS: st[256] d0=280539770 d1=796915556 d2=4273863800 d3=3731835540 d4=2684026734 d5=4013927632 d6=621830562 d7=685438172
+
+set charvar off
+# ============================================================================
+# THE KEYS
+# secret position 0 bit 0 (32 bytes, hexadecimal):
+#   12893bd16b11026cb6cdcf6347e579d0680862df68c57679ea60927728c468cb
+# public key: record st[64], d0 .. d7 =
+#   2138649095 725219389 765547524 2214349546
+#   2020108392 1201384766 1332902951 4232651274
+#
+# secret position 0 bit 1 (32 bytes, hexadecimal):
+#   3a1f87b2c6696b9573fe9449089d2d05145c237869977912778f8be37cb9c260
+# public key: record st[128], d0 .. d7 =
+#   3058559620 2616732725 1614953036 929763210
+#   1362780554 2204603039 2668502050 1721629440
+#
+# secret position 1 bit 0 (32 bytes, hexadecimal):
+#   fd4580b92065c0d66e49db3f80d8b48402dd6b39452c710b6c8b18260f6fe4ec
+# public key: record st[192], d0 .. d7 =
+#   2518030639 3151519771 536732918 2754282979
+#   61597586 215859501 2550215627 1250223723
+#
+# secret position 1 bit 1 (32 bytes, hexadecimal):
+#   47ffe64947fe06b077882ba85ed2736e5ce31623c1a111421ae772c158887fc5
+# public key: record st[256], d0 .. d7 =
+#   280539770 796915556 4273863800 3731835540
+#   2684026734 4013927632 621830562 685438172
+#
+# NEXT: part 08 - a signature, checked, and two forgeries, refused.
+# ============================================================================
+type w32 = bv[32]. type Feed = {m: w32, k: w32, p: sbf, r: sbf, q0: w32, q1: w32, q2: w32, q3: w32, q4: w32, q5: w32, q6: w32, q7: w32}. type Work = {w0: w32, w1: w32, w2: w32, w3: w32, w4: w32, w5: w32, w6: w32, w7: w32, w8: w32, w9: w32, w10: w32, w11: w32, w12: w32, w13: w32, w14: w32, w15: w32, w: w32, pa: w32, pb: w32, pc: w32, pd: w32, pe: w32, pf: w32, pg: w32, ph: w32, a: w32, b: w32, c: w32, d: w32, e: w32, f: w32, g: w32, h: w32, d0: w32, d1: w32, d2: w32, d3: w32, d4: w32, d5: w32, d6: w32, d7: w32, ok: sbf}. feed:Feed := in file("sha256/sha256_07_feed.in"). st:Work := out console. run (st[0].w0 = {0}:bv[32]) && (st[0].w1 = {0}:bv[32]) && (st[0].w2 = {0}:bv[32]) && (st[0].w3 = {0}:bv[32]) && (st[0].w4 = {0}:bv[32]) && (st[0].w5 = {0}:bv[32]) && (st[0].w6 = {0}:bv[32]) && (st[0].w7 = {0}:bv[32]) && (st[0].w8 = {0}:bv[32]) && (st[0].w9 = {0}:bv[32]) && (st[0].w10 = {0}:bv[32]) && (st[0].w11 = {0}:bv[32]) && (st[0].w12 = {0}:bv[32]) && (st[0].w13 = {0}:bv[32]) && (st[0].w14 = {0}:bv[32]) && (st[0].w15 = {0}:bv[32]) && (st[0].w = {0}:bv[32]) && (st[0].pa = {0}:bv[32]) && (st[0].pb = {0}:bv[32]) && (st[0].pc = {0}:bv[32]) && (st[0].pd = {0}:bv[32]) && (st[0].pe = {0}:bv[32]) && (st[0].pf = {0}:bv[32]) && (st[0].pg = {0}:bv[32]) && (st[0].ph = {0}:bv[32]) && (st[0].a = {0}:bv[32]) && (st[0].b = {0}:bv[32]) && (st[0].c = {0}:bv[32]) && (st[0].d = {0}:bv[32]) && (st[0].e = {0}:bv[32]) && (st[0].f = {0}:bv[32]) && (st[0].g = {0}:bv[32]) && (st[0].h = {0}:bv[32]) && (st[0].d0 = {0}:bv[32]) && (st[0].d1 = {0}:bv[32]) && (st[0].d2 = {0}:bv[32]) && (st[0].d3 = {0}:bv[32]) && (st[0].d4 = {0}:bv[32]) && (st[0].d5 = {0}:bv[32]) && (st[0].d6 = {0}:bv[32]) && (st[0].d7 = {0}:bv[32]) && (st[0].ok = 0) && ((feed[t].p = 1) ? (st[t].w = ((((st[t-1].w14 >> {17}:bv[32]) | (st[t-1].w14 << {15}:bv[32])) ^ ((st[t-1].w14 >> {19}:bv[32]) | (st[t-1].w14 << {13}:bv[32])) ^ (st[t-1].w14 >> {10}:bv[32])) + st[t-1].w9 + (((st[t-1].w1 >> {7}:bv[32]) | (st[t-1].w1 << {25}:bv[32])) ^ ((st[t-1].w1 >> {18}:bv[32]) | (st[t-1].w1 << {14}:bv[32])) ^ (st[t-1].w1 >> {3}:bv[32])) + st[t-1].w0)) : (st[t].w = feed[t].m)) && (st[t].w0 = st[t-1].w1) && (st[t].w1 = st[t-1].w2) && (st[t].w2 = st[t-1].w3) && (st[t].w3 = st[t-1].w4) && (st[t].w4 = st[t-1].w5) && (st[t].w5 = st[t-1].w6) && (st[t].w6 = st[t-1].w7) && (st[t].w7 = st[t-1].w8) && (st[t].w8 = st[t-1].w9) && (st[t].w9 = st[t-1].w10) && (st[t].w10 = st[t-1].w11) && (st[t].w11 = st[t-1].w12) && (st[t].w12 = st[t-1].w13) && (st[t].w13 = st[t-1].w14) && (st[t].w14 = st[t-1].w15) && (st[t].w15 = st[t].w) && ((feed[t].r = 1) ? (st[t].pa = {1779033703}:bv[32]) : (st[t].pa = st[t-1].a)) && ((feed[t].r = 1) ? (st[t].pb = {3144134277}:bv[32]) : (st[t].pb = st[t-1].b)) && ((feed[t].r = 1) ? (st[t].pc = {1013904242}:bv[32]) : (st[t].pc = st[t-1].c)) && ((feed[t].r = 1) ? (st[t].pd = {2773480762}:bv[32]) : (st[t].pd = st[t-1].d)) && ((feed[t].r = 1) ? (st[t].pe = {1359893119}:bv[32]) : (st[t].pe = st[t-1].e)) && ((feed[t].r = 1) ? (st[t].pf = {2600822924}:bv[32]) : (st[t].pf = st[t-1].f)) && ((feed[t].r = 1) ? (st[t].pg = {528734635}:bv[32]) : (st[t].pg = st[t-1].g)) && ((feed[t].r = 1) ? (st[t].ph = {1541459225}:bv[32]) : (st[t].ph = st[t-1].h)) && (st[t].a = ((st[t].ph + (((st[t].pe >> {6}:bv[32]) | (st[t].pe << {26}:bv[32])) ^ ((st[t].pe >> {11}:bv[32]) | (st[t].pe << {21}:bv[32])) ^ ((st[t].pe >> {25}:bv[32]) | (st[t].pe << {7}:bv[32]))) + ((st[t].pe & st[t].pf) ^ ((st[t].pe)' & st[t].pg)) + feed[t].k + st[t].w) + ((((st[t].pa >> {2}:bv[32]) | (st[t].pa << {30}:bv[32])) ^ ((st[t].pa >> {13}:bv[32]) | (st[t].pa << {19}:bv[32])) ^ ((st[t].pa >> {22}:bv[32]) | (st[t].pa << {10}:bv[32]))) + ((st[t].pa & st[t].pb) ^ (st[t].pa & st[t].pc) ^ (st[t].pb & st[t].pc))))) && (st[t].b = st[t].pa) && (st[t].c = st[t].pb) && (st[t].d = st[t].pc) && (st[t].e = (st[t].pd + (st[t].ph + (((st[t].pe >> {6}:bv[32]) | (st[t].pe << {26}:bv[32])) ^ ((st[t].pe >> {11}:bv[32]) | (st[t].pe << {21}:bv[32])) ^ ((st[t].pe >> {25}:bv[32]) | (st[t].pe << {7}:bv[32]))) + ((st[t].pe & st[t].pf) ^ ((st[t].pe)' & st[t].pg)) + feed[t].k + st[t].w))) && (st[t].f = st[t].pe) && (st[t].g = st[t].pf) && (st[t].h = st[t].pg) && (st[t].d0 = ({1779033703}:bv[32] + st[t].a)) && (st[t].d1 = ({3144134277}:bv[32] + st[t].b)) && (st[t].d2 = ({1013904242}:bv[32] + st[t].c)) && (st[t].d3 = ({2773480762}:bv[32] + st[t].d)) && (st[t].d4 = ({1359893119}:bv[32] + st[t].e)) && (st[t].d5 = ({2600822924}:bv[32] + st[t].f)) && (st[t].d6 = ({528734635}:bv[32] + st[t].g)) && (st[t].d7 = ({1541459225}:bv[32] + st[t].h)) && (((st[t].d0 = feed[t].q0) && (st[t].d1 = feed[t].q1) && (st[t].d2 = feed[t].q2) && (st[t].d3 = feed[t].q3) && (st[t].d4 = feed[t].q4) && (st[t].d5 = feed[t].q5) && (st[t].d6 = feed[t].q6) && (st[t].d7 = feed[t].q7)) ? (st[t].ok = 1) : (st[t].ok = 0)).
+q

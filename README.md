@@ -55,6 +55,60 @@ Two practical notes:
   to run end-to-end.
 - The files are pure ASCII on purpose; the runner enforces this.
 
+## SHA-256 in Tau
+
+The hash function SHA-256 written as Tau lines, in nine `.tau`
+files - and statements about it that the engine decides for ALL
+inputs. The series ends with a small Lamport one-time signature, the
+simplest of the hash-based signatures that are considered to hold
+against quantum computers, checked by the same lines. Every claim is a
+runnable query or run, and every file declares its expected outputs as a
+machine-readable contract.
+
+| Part | File | What it shows |
+|------|------|---------------|
+| 00 | `sha256_00_read_me_first.tau` | What "post-quantum" means for a hash function, and what it does not |
+| 01 | `sha256_01_words.tau` | 32-bit words: addition that wraps, a rotation made of two shifts |
+| 02 | `sha256_02_choose_and_majority.tau` | Ch and Maj, and what they mean bit by bit |
+| 03 | `sha256_03_one_round.tau` | One round as a typed program: it loses nothing, and `solve` runs it backwards |
+| 04 | `sha256_04_schedule.tau` | The message schedule, with a window that remembers |
+| 05 | `sha256_05_one_block.tau` | A whole block as one run, compared with the published test values by the program itself |
+| 06 | `sha256_06_for_all_inputs.tau` | Two spellings of the whole round are the same function; a rotation by 12 in place of 13 is not |
+| 07 | `sha256_07_lamport_keys.tau` | A one-time key pair from four hashes |
+| 08 | `sha256_08_lamport_check.tau` | A signature accepted, two forgeries refused |
+
+The folder `sha256/` holds the input streams of the runs, the reference
+computation `sha256/reference.py` (a small SHA-256 checked against
+Python's `hashlib`; it writes the input streams and checks the values in
+the headers of parts 05, 07 and 08: `python3 sha256/reference.py --check`), and three
+extra questions over 2, 4 and 8 chained rounds that carry no contract.
+
+### Running the SHA-256 series
+
+You need a `tau` binary, as for the Nomic series above; this series was
+developed against 0.7.0-alpha builds. Then:
+
+```bash
+# the whole series, checked against the contracts in each file header:
+TAU_BIN=/path/to/tau ./sha256_run_all.sh
+
+# a single part:
+/path/to/tau -q < sha256_03_one_round.tau
+```
+
+Run the files from the repository root: parts 05, 07 and 08 read their
+input streams from `sha256/`. `sha256_run_all.sh` compares the outputs
+with the `EXPECTED-RESULTS` lines (as `nomic_run_all.sh` does) and with
+two further contract kinds: `EXPECTED-FIELDS` (members of one record of
+a run) and `EXPECTED-SOLVE` (the members a `solve` query prints).
+
+What the series takes from outside the engine, and says so in the files:
+the packing of a message into words, the round constants and the start
+words are input data; the test values are the published ones (NIST). The block program
+hashes messages of one block, up to 55 bytes. No query
+decides whether a hash function or a signature scheme is secure - those
+statements are textbook knowledge, marked as such in parts 00 and 07.
+
 ## Classic demos
 
 Smaller stand-alone demos, from the early days of this repository:

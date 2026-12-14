@@ -1,0 +1,117 @@
+# ============================================================================
+# SHA-256 IN TAU - 01 WORDS
+# Thirty-two bits, a carry that wraps, a rotation made of two shifts
+# ============================================================================
+#
+# SHA-256 works on words of 32 bits. In Tau such a word is a value of
+# the type bv[32] (a bitvector of width 32): the numbers
+# 0 .. 4294967295. Three things happen to words in SHA-256:
+#   +    addition that wraps around: past 2^32 - 1 it starts again at 0
+#   ^ &  bitwise XOR and AND, and ' (apostrophe) for bitwise NOT
+#   rotation: the bits move right by n places, and the n bits that
+#        fall off the right edge come back on the left. Tau has shifts
+#        (>> and <<), which drop bits; a rotation is two shifts:
+#          rotr(x, n)  =  (x >> n) | (x << (32 - n))
+#
+# This part asks the engine eight questions about these pieces: four
+# statements and four controls. A question says "for ALL words x
+# (and y)" and asks whether a sentence holds. The answer covers all
+# 2^32 (or 2^64) cases at once; nothing is tried out. A CONTROL is a
+# neighbouring sentence that has to come out F. A question whose
+# control also came out T would say nothing.
+#
+# Run me:  tau -q < sha256_01_words.tau
+# Verified against: Tau 0.7.0-alpha (alpha syntax may drift).
+# ============================================================================
+
+# EXPECTED-RESULTS: T F T F T F T F
+
+set charvar off
+# ============================================================================
+# 1. ADDITION WRAPS AROUND
+# ============================================================================
+# The largest word is 4294967295 (all 32 bits on). One more gives 0:
+# the carry falls off the left edge.
+
+n all x:bv[32] ((x = {4294967295}:bv[32]) -> ((x + {1}:bv[32]) = {0}:bv[32]))
+# => T
+# Yes. Addition in SHA-256 is always this addition modulo 2^32.
+
+# ============================================================================
+# 2. CONTROL: ADDING ONE ALWAYS MAKES A WORD LARGER
+# ============================================================================
+# Is x + 1 greater than x for every word x?
+
+n all x:bv[32] ((x + {1}:bv[32]) > x)
+# => F
+# No - the largest word is the exception, as question 1 showed.
+
+# ============================================================================
+# 3. A ROTATION BY 6, THEN BY 26, IS NO CHANGE
+# ============================================================================
+# Rotate x right by 6, then the result right by 26. Since 6 + 26 = 32,
+# every bit has gone once around the word. Is that x again, for all x?
+
+n all x:bv[32] (((((x >> {6}:bv[32]) | (x << {26}:bv[32])) >> {26}:bv[32]) | (((x >> {6}:bv[32]) | (x << {26}:bv[32])) << {6}:bv[32])) = x)
+# => T
+# Yes. The two shifts of a rotation lose nothing together: what falls
+# off one edge is put back by the other shift.
+
+# ============================================================================
+# 4. CONTROL: BY 6, THEN BY 25
+# ============================================================================
+# The same with 25 in place of 26: one place short of a full turn.
+
+n all x:bv[32] (((((x >> {6}:bv[32]) | (x << {26}:bv[32])) >> {25}:bv[32]) | (((x >> {6}:bv[32]) | (x << {26}:bv[32])) << {7}:bv[32])) = x)
+# => F
+# No. A question that says T for a full turn and F one place short
+# has looked at the bits, not only at the shape of the formula.
+
+# ============================================================================
+# 5. ROTATION PASSES THROUGH XOR
+# ============================================================================
+# Rotate x XOR y, or rotate x and y and combine them by XOR. Same?
+
+n all x:bv[32] all y:bv[32] ((((x ^ y) >> {7}:bv[32]) | ((x ^ y) << {25}:bv[32])) = (((x >> {7}:bv[32]) | (x << {25}:bv[32])) ^ ((y >> {7}:bv[32]) | (y << {25}:bv[32]))))
+# => T
+# Yes, for all 2^64 pairs. Rotation only moves bits; XOR works bit by
+# bit. Such pieces alone could be undone by anyone - SHA-256 gets its
+# mixing from putting them together with addition (part 03).
+
+# ============================================================================
+# 6. CONTROL: ROTATION PASSES THROUGH ADDITION
+# ============================================================================
+# The same with + in place of XOR.
+
+n all x:bv[32] all y:bv[32] ((((x + y) >> {7}:bv[32]) | ((x + y) << {25}:bv[32])) = (((x >> {7}:bv[32]) | (x << {25}:bv[32])) + ((y >> {7}:bv[32]) | (y << {25}:bv[32]))))
+# => F
+# No. A carry runs from right to left; a rotation moves it elsewhere.
+# This is why SHA-256 mixes + with ^ and rotations.
+
+# ============================================================================
+# 7. TWO WAYS TO WRITE A ROTATION
+# ============================================================================
+# The two shifts of a rotation never put a 1 in the same place, so |
+# (OR) and ^ (XOR) between them give the same word?
+
+n all x:bv[32] (((x >> {13}:bv[32]) | (x << {19}:bv[32])) = ((x >> {13}:bv[32]) ^ (x << {19}:bv[32])))
+# => T
+# Yes. Part 06 uses this: two spellings of a whole round.
+
+# ============================================================================
+# 8. CONTROL: A SHIFT IS NOT A ROTATION
+# ============================================================================
+# Is the shift x >> 13 alone already the rotation?
+
+n all x:bv[32] ((x >> {13}:bv[32]) = ((x >> {13}:bv[32]) | (x << {19}:bv[32])))
+# => F
+# No - the 13 bits that fall off the right edge are lost.
+# ============================================================================
+# WHAT TO TAKE AWAY
+# 1. A word is bv[32]; + wraps around at 2^32.
+# 2. A rotation is two shifts; the engine decides for ALL words that
+#    it behaves like a rotation.
+# 3. Rotation and XOR commute; rotation and + do not.
+#
+# NEXT: part 02 - the two bitwise functions of the round.
+# ============================================================================

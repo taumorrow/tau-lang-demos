@@ -1,0 +1,93 @@
+# ============================================================================
+# SHA-256 IN TAU - 02 CHOOSE AND MAJORITY
+# The two bitwise functions of the round, and what they mean
+# ============================================================================
+#
+# Each round of SHA-256 uses two small bitwise functions of three words.
+#
+#   Ch(e, f, g)  = (e & f) ^ (e' & g)       "choose": where e has a 1,
+#                  take the bit of f; where e has a 0, take that of g
+#   Maj(a, b, c) = (a & b) ^ (a & c) ^ (b & c)  "majority": each bit
+#                  is the value that at least two of a, b, c have
+#
+# The words in quotes are what a reader is told. This part asks the
+# engine whether the formulas MEAN that - for all 2^96 triples.
+#
+# Run me:  tau -q < sha256_02_choose_and_majority.tau
+# Verified against: Tau 0.7.0-alpha (alpha syntax may drift).
+# ============================================================================
+
+# EXPECTED-RESULTS: T T T F T T F
+
+set charvar off
+# ============================================================================
+# 1. WHERE E HAS A 1, CHOOSE TAKES F
+# ============================================================================
+# Keep only the places where e has a 1 (AND with e). Is Ch there f?
+
+n all e:bv[32] all f:bv[32] all g:bv[32] ((((e & f) ^ ((e)' & g)) & e) = (f & e))
+# => T
+# Yes.
+
+# ============================================================================
+# 2. WHERE E HAS A 0, CHOOSE TAKES G
+# ============================================================================
+# Keep only the places where e has a 0 (AND with e'). Is Ch there g?
+
+n all e:bv[32] all f:bv[32] all g:bv[32] ((((e & f) ^ ((e)' & g)) & (e)') = (g & (e)'))
+# => T
+# Yes. Questions 1 and 2 together say: Ch is "if e then f else g",
+# decided for every bit of every triple.
+
+# ============================================================================
+# 3. A SECOND WAY TO WRITE CHOOSE
+# ============================================================================
+# A spelling with one AND less: g ^ (e & (f ^ g)).
+
+n all e:bv[32] all f:bv[32] all g:bv[32] (((e & f) ^ ((e)' & g)) = (g ^ (e & (f ^ g))))
+# => T
+# Yes - the same function.
+
+# ============================================================================
+# 4. CONTROL: CHOOSE WITH OR IN ANOTHER PLACE
+# ============================================================================
+# Is Ch the same as (e & f) | g?
+
+n all e:bv[32] all f:bv[32] all g:bv[32] (((e & f) ^ ((e)' & g)) = ((e & f) | g))
+# => F
+# No: where e has a 1 and f a 0, the bit of g would still come through.
+
+# ============================================================================
+# 5. TWO WAYS TO WRITE MAJORITY
+# ============================================================================
+# The OR form (a & b) | (c & (a | b)) is a second spelling.
+
+n all a:bv[32] all b:bv[32] all c:bv[32] (((a & b) ^ (a & c) ^ (b & c)) = ((a & b) | (c & (a | b))))
+# => T
+# Yes.
+
+# ============================================================================
+# 6. TWO EQUAL VOTES DECIDE
+# ============================================================================
+# If a and b are the same word, is Maj(a, b, c) that word, whatever c?
+
+n all a:bv[32] all b:bv[32] all c:bv[32] ((a = b) -> (((a & b) ^ (a & c) ^ (b & c)) = a))
+# => T
+# Yes - two votes of three.
+
+# ============================================================================
+# 7. CONTROL: MAJORITY IS NOT PARITY
+# ============================================================================
+# Is Maj(a, b, c) the same as a ^ b ^ c?
+
+n all a:bv[32] all b:bv[32] all c:bv[32] (((a & b) ^ (a & c) ^ (b & c)) = (a ^ b ^ c))
+# => F
+# No: three 1-bits give 1 in both, but two 1-bits give 1 in Maj and
+# 0 in the XOR.
+# ============================================================================
+# WHAT TO TAKE AWAY
+# 1. Ch is "if e then f else g" bit by bit; Maj is the majority vote.
+# 2. Two spellings of each are the same function - decided, not tried.
+#
+# NEXT: part 03 - the round that uses them.
+# ============================================================================

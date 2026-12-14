@@ -1,0 +1,57 @@
+# ============================================================================
+# SHA-256 IN TAU - 08 LAMPORT CHECK
+# A signature accepted, two forgeries refused - by the lines of one program
+# ============================================================================
+#
+# The message has the two bits 1 0. The signature is the secret of
+# position 0 for bit 1 and the secret of position 1 for bit 0.
+#
+# The check is the block program of part 05. Each revealed secret is
+# hashed, and in the last step of its block the input lines carry the
+# public key words q0 .. q7 that the claimed message needs. The bit ok
+# is the engine's verdict: 1 when all eight fingerprint words equal
+# the public key, 0 otherwise.
+#
+# Four blocks in one run:
+#   steps   1 ..  64  position 0, bit 1: the revealed secret
+#   steps  65 .. 128  position 1, bit 0: the revealed secret
+#   steps 129 .. 192  a forger who has seen the signature claims the
+#                     message 1 1: at position 1 he can only offer the
+#                     secret he saw (bit 0), checked against the key
+#                     for bit 1
+#   steps 193 .. 256  the revealed secret of position 0, checked
+#                     against a key that differs from the real one in
+#                     its very last bit - ok must see a single bit
+#
+# Run me:  tau -q < sha256_08_lamport_check.tau
+# Verified against: Tau 0.7.0-alpha (alpha syntax may drift).
+# ============================================================================
+
+# EXPECTED-RESULTS:
+# EXPECTED-FIELDS: st[64] ok=1
+# EXPECTED-FIELDS: st[128] ok=1
+# EXPECTED-FIELDS: st[192] ok=0
+# EXPECTED-FIELDS: st[256] ok=0
+
+set charvar off
+# ============================================================================
+# WHAT TO TAKE AWAY
+# st[64]  ok = 1   position 0, bit 1: accepted
+# st[128] ok = 1   position 1, bit 0: accepted - the signature holds
+# st[192] ok = 0   the forgery for the message 1 1 is refused
+# st[256] ok = 0   a key one bit apart is refused
+#
+# 1. Every hash of the check, and the comparison with the public key,
+#    are lines of one Tau program; only the packing of the input words
+#    happens elsewhere.
+# 2. The example is small (2 bits). A real Lamport check of a 256-bit
+#    fingerprint runs the same program over 256 blocks.
+# 3. Whether Lamport signatures are secure, and against which
+#    computers, is a statement of the literature. The engine shows
+#    that the lines compute what they claim; it does not decide
+#    security.
+#
+# END OF THE SERIES.
+# ============================================================================
+type w32 = bv[32]. type Feed = {m: w32, k: w32, p: sbf, r: sbf, q0: w32, q1: w32, q2: w32, q3: w32, q4: w32, q5: w32, q6: w32, q7: w32}. type Work = {w0: w32, w1: w32, w2: w32, w3: w32, w4: w32, w5: w32, w6: w32, w7: w32, w8: w32, w9: w32, w10: w32, w11: w32, w12: w32, w13: w32, w14: w32, w15: w32, w: w32, pa: w32, pb: w32, pc: w32, pd: w32, pe: w32, pf: w32, pg: w32, ph: w32, a: w32, b: w32, c: w32, d: w32, e: w32, f: w32, g: w32, h: w32, d0: w32, d1: w32, d2: w32, d3: w32, d4: w32, d5: w32, d6: w32, d7: w32, ok: sbf}. feed:Feed := in file("sha256/sha256_08_feed.in"). st:Work := out console. run (st[0].w0 = {0}:bv[32]) && (st[0].w1 = {0}:bv[32]) && (st[0].w2 = {0}:bv[32]) && (st[0].w3 = {0}:bv[32]) && (st[0].w4 = {0}:bv[32]) && (st[0].w5 = {0}:bv[32]) && (st[0].w6 = {0}:bv[32]) && (st[0].w7 = {0}:bv[32]) && (st[0].w8 = {0}:bv[32]) && (st[0].w9 = {0}:bv[32]) && (st[0].w10 = {0}:bv[32]) && (st[0].w11 = {0}:bv[32]) && (st[0].w12 = {0}:bv[32]) && (st[0].w13 = {0}:bv[32]) && (st[0].w14 = {0}:bv[32]) && (st[0].w15 = {0}:bv[32]) && (st[0].w = {0}:bv[32]) && (st[0].pa = {0}:bv[32]) && (st[0].pb = {0}:bv[32]) && (st[0].pc = {0}:bv[32]) && (st[0].pd = {0}:bv[32]) && (st[0].pe = {0}:bv[32]) && (st[0].pf = {0}:bv[32]) && (st[0].pg = {0}:bv[32]) && (st[0].ph = {0}:bv[32]) && (st[0].a = {0}:bv[32]) && (st[0].b = {0}:bv[32]) && (st[0].c = {0}:bv[32]) && (st[0].d = {0}:bv[32]) && (st[0].e = {0}:bv[32]) && (st[0].f = {0}:bv[32]) && (st[0].g = {0}:bv[32]) && (st[0].h = {0}:bv[32]) && (st[0].d0 = {0}:bv[32]) && (st[0].d1 = {0}:bv[32]) && (st[0].d2 = {0}:bv[32]) && (st[0].d3 = {0}:bv[32]) && (st[0].d4 = {0}:bv[32]) && (st[0].d5 = {0}:bv[32]) && (st[0].d6 = {0}:bv[32]) && (st[0].d7 = {0}:bv[32]) && (st[0].ok = 0) && ((feed[t].p = 1) ? (st[t].w = ((((st[t-1].w14 >> {17}:bv[32]) | (st[t-1].w14 << {15}:bv[32])) ^ ((st[t-1].w14 >> {19}:bv[32]) | (st[t-1].w14 << {13}:bv[32])) ^ (st[t-1].w14 >> {10}:bv[32])) + st[t-1].w9 + (((st[t-1].w1 >> {7}:bv[32]) | (st[t-1].w1 << {25}:bv[32])) ^ ((st[t-1].w1 >> {18}:bv[32]) | (st[t-1].w1 << {14}:bv[32])) ^ (st[t-1].w1 >> {3}:bv[32])) + st[t-1].w0)) : (st[t].w = feed[t].m)) && (st[t].w0 = st[t-1].w1) && (st[t].w1 = st[t-1].w2) && (st[t].w2 = st[t-1].w3) && (st[t].w3 = st[t-1].w4) && (st[t].w4 = st[t-1].w5) && (st[t].w5 = st[t-1].w6) && (st[t].w6 = st[t-1].w7) && (st[t].w7 = st[t-1].w8) && (st[t].w8 = st[t-1].w9) && (st[t].w9 = st[t-1].w10) && (st[t].w10 = st[t-1].w11) && (st[t].w11 = st[t-1].w12) && (st[t].w12 = st[t-1].w13) && (st[t].w13 = st[t-1].w14) && (st[t].w14 = st[t-1].w15) && (st[t].w15 = st[t].w) && ((feed[t].r = 1) ? (st[t].pa = {1779033703}:bv[32]) : (st[t].pa = st[t-1].a)) && ((feed[t].r = 1) ? (st[t].pb = {3144134277}:bv[32]) : (st[t].pb = st[t-1].b)) && ((feed[t].r = 1) ? (st[t].pc = {1013904242}:bv[32]) : (st[t].pc = st[t-1].c)) && ((feed[t].r = 1) ? (st[t].pd = {2773480762}:bv[32]) : (st[t].pd = st[t-1].d)) && ((feed[t].r = 1) ? (st[t].pe = {1359893119}:bv[32]) : (st[t].pe = st[t-1].e)) && ((feed[t].r = 1) ? (st[t].pf = {2600822924}:bv[32]) : (st[t].pf = st[t-1].f)) && ((feed[t].r = 1) ? (st[t].pg = {528734635}:bv[32]) : (st[t].pg = st[t-1].g)) && ((feed[t].r = 1) ? (st[t].ph = {1541459225}:bv[32]) : (st[t].ph = st[t-1].h)) && (st[t].a = ((st[t].ph + (((st[t].pe >> {6}:bv[32]) | (st[t].pe << {26}:bv[32])) ^ ((st[t].pe >> {11}:bv[32]) | (st[t].pe << {21}:bv[32])) ^ ((st[t].pe >> {25}:bv[32]) | (st[t].pe << {7}:bv[32]))) + ((st[t].pe & st[t].pf) ^ ((st[t].pe)' & st[t].pg)) + feed[t].k + st[t].w) + ((((st[t].pa >> {2}:bv[32]) | (st[t].pa << {30}:bv[32])) ^ ((st[t].pa >> {13}:bv[32]) | (st[t].pa << {19}:bv[32])) ^ ((st[t].pa >> {22}:bv[32]) | (st[t].pa << {10}:bv[32]))) + ((st[t].pa & st[t].pb) ^ (st[t].pa & st[t].pc) ^ (st[t].pb & st[t].pc))))) && (st[t].b = st[t].pa) && (st[t].c = st[t].pb) && (st[t].d = st[t].pc) && (st[t].e = (st[t].pd + (st[t].ph + (((st[t].pe >> {6}:bv[32]) | (st[t].pe << {26}:bv[32])) ^ ((st[t].pe >> {11}:bv[32]) | (st[t].pe << {21}:bv[32])) ^ ((st[t].pe >> {25}:bv[32]) | (st[t].pe << {7}:bv[32]))) + ((st[t].pe & st[t].pf) ^ ((st[t].pe)' & st[t].pg)) + feed[t].k + st[t].w))) && (st[t].f = st[t].pe) && (st[t].g = st[t].pf) && (st[t].h = st[t].pg) && (st[t].d0 = ({1779033703}:bv[32] + st[t].a)) && (st[t].d1 = ({3144134277}:bv[32] + st[t].b)) && (st[t].d2 = ({1013904242}:bv[32] + st[t].c)) && (st[t].d3 = ({2773480762}:bv[32] + st[t].d)) && (st[t].d4 = ({1359893119}:bv[32] + st[t].e)) && (st[t].d5 = ({2600822924}:bv[32] + st[t].f)) && (st[t].d6 = ({528734635}:bv[32] + st[t].g)) && (st[t].d7 = ({1541459225}:bv[32] + st[t].h)) && (((st[t].d0 = feed[t].q0) && (st[t].d1 = feed[t].q1) && (st[t].d2 = feed[t].q2) && (st[t].d3 = feed[t].q3) && (st[t].d4 = feed[t].q4) && (st[t].d5 = feed[t].q5) && (st[t].d6 = feed[t].q6) && (st[t].d7 = feed[t].q7)) ? (st[t].ok = 1) : (st[t].ok = 0)).
+q

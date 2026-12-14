@@ -1,0 +1,77 @@
+# ============================================================================
+# SHA-256 IN TAU - 05 ONE BLOCK
+# Sixty-four steps of one program, compared with the test vectors
+# ============================================================================
+#
+# Everything at once: the schedule window of part 04 and the round of
+# part 03 in ONE program, run for 64 steps per block. The 64
+# constants k and the 8 start words IV are fixed by the standard
+# (fractional parts of the cube roots and square roots of the first
+# primes); they are data in the input lines and in the program.
+#
+# THE PROGRAM (the same in parts 05, 07 and 08)
+# Per step it reads one record Feed from the input stream:
+#   m        a message word (the first 16 steps of a block)
+#   k        the round constant of the step
+#   p        a bit: 0 = take m as the next schedule word, 1 = compute it
+#   r        a bit: 1 = the step starts a new message, from IV
+#   q0..q7   eight words to compare with at the end of a block
+# and writes one record Work: the window w0 .. w15 and the word w
+# (part 04), the state the round starts from (pa .. ph), the new
+# state a .. h (part 03), the fingerprint words d0 .. d7 = IV + a .. h,
+# and the bit ok: 1 when d0 .. d7 equal q0 .. q7, else 0. The
+# comparison is a line of the program - the engine decides it.
+#
+# The program hashes messages of ONE block: up to 55 bytes. A longer
+# message chains blocks - each block starts from the fingerprint
+# words of the block before in place of IV. That is not shown here.
+#
+# The line that loads a message word (p = 0) reads no earlier step.
+# The style rule of the ADT tutorials, "give every branch a
+# lookback", is not followed there: a loaded word does not depend on
+# the past, and the run gives the stated values.
+#
+# The input lines are in a file of the folder sha256/. They come from
+# sha256/reference.py, which also checks the header of this file.
+# The run ends by itself at the end of the input file; the q after it
+# answers the continue-or-quit prompt.
+#
+# THREE BLOCKS
+#   steps   1 ..  64  "abc"; q0 .. q7 = the published test value
+#   steps  65 .. 128  the empty message; q = its published test value
+#   steps 129 .. 192  "abc" again; q = the test vector with its very
+#                     last bit flipped - the control: one bit apart
+#                     must give ok = 0
+#
+# The published test values (NIST), in hexadecimal:
+#   SHA-256("abc") = ba7816bf8f01cfea414140de5dae2223
+#                   b00361a396177a9cb410ff61f20015ad
+#   SHA-256("")    = e3b0c44298fc1c149afbf4c8996fb924
+#                   27ae41e4649b934ca495991b7852b855
+# The input file carries the same words in decimal (q0 .. q7).
+#
+# Run me:  tau -q < sha256_05_one_block.tau
+# Verified against: Tau 0.7.0-alpha (alpha syntax may drift).
+# ============================================================================
+
+# EXPECTED-RESULTS:
+# EXPECTED-FIELDS: st[64] ok=1 d0=3128432319 d1=2399260650 d2=1094795486 d3=1571693091 d4=2953011619 d5=2518121116 d6=3021012833 d7=4060091821
+# EXPECTED-FIELDS: st[128] ok=1 d0=3820012610 d1=2566659092 d2=2600203464 d3=2574235940 d4=665731556 d5=1687917388 d6=2761267483 d7=2018687061
+# EXPECTED-FIELDS: st[192] ok=0 d0=3128432319 d1=2399260650 d2=1094795486 d3=1571693091 d4=2953011619 d5=2518121116 d6=3021012833 d7=4060091821
+
+set charvar off
+# ============================================================================
+# WHAT TO TAKE AWAY
+# st[64] ok = 1 and st[128] ok = 1: the engine finds the fingerprints
+# of "abc" and of the empty message equal to the test vectors.
+# st[192] ok = 0: one bit apart is seen.
+#
+# 1. A whole SHA-256 block is 64 steps of one program; the only memory
+#    is the previous record (window and the eight state words).
+# 2. The comparison with the test vector is a line of the program.
+# 3. Message packing, k and IV are input data, named as such.
+#
+# NEXT: part 06 - statements about ALL inputs.
+# ============================================================================
+type w32 = bv[32]. type Feed = {m: w32, k: w32, p: sbf, r: sbf, q0: w32, q1: w32, q2: w32, q3: w32, q4: w32, q5: w32, q6: w32, q7: w32}. type Work = {w0: w32, w1: w32, w2: w32, w3: w32, w4: w32, w5: w32, w6: w32, w7: w32, w8: w32, w9: w32, w10: w32, w11: w32, w12: w32, w13: w32, w14: w32, w15: w32, w: w32, pa: w32, pb: w32, pc: w32, pd: w32, pe: w32, pf: w32, pg: w32, ph: w32, a: w32, b: w32, c: w32, d: w32, e: w32, f: w32, g: w32, h: w32, d0: w32, d1: w32, d2: w32, d3: w32, d4: w32, d5: w32, d6: w32, d7: w32, ok: sbf}. feed:Feed := in file("sha256/sha256_05_feed.in"). st:Work := out console. run (st[0].w0 = {0}:bv[32]) && (st[0].w1 = {0}:bv[32]) && (st[0].w2 = {0}:bv[32]) && (st[0].w3 = {0}:bv[32]) && (st[0].w4 = {0}:bv[32]) && (st[0].w5 = {0}:bv[32]) && (st[0].w6 = {0}:bv[32]) && (st[0].w7 = {0}:bv[32]) && (st[0].w8 = {0}:bv[32]) && (st[0].w9 = {0}:bv[32]) && (st[0].w10 = {0}:bv[32]) && (st[0].w11 = {0}:bv[32]) && (st[0].w12 = {0}:bv[32]) && (st[0].w13 = {0}:bv[32]) && (st[0].w14 = {0}:bv[32]) && (st[0].w15 = {0}:bv[32]) && (st[0].w = {0}:bv[32]) && (st[0].pa = {0}:bv[32]) && (st[0].pb = {0}:bv[32]) && (st[0].pc = {0}:bv[32]) && (st[0].pd = {0}:bv[32]) && (st[0].pe = {0}:bv[32]) && (st[0].pf = {0}:bv[32]) && (st[0].pg = {0}:bv[32]) && (st[0].ph = {0}:bv[32]) && (st[0].a = {0}:bv[32]) && (st[0].b = {0}:bv[32]) && (st[0].c = {0}:bv[32]) && (st[0].d = {0}:bv[32]) && (st[0].e = {0}:bv[32]) && (st[0].f = {0}:bv[32]) && (st[0].g = {0}:bv[32]) && (st[0].h = {0}:bv[32]) && (st[0].d0 = {0}:bv[32]) && (st[0].d1 = {0}:bv[32]) && (st[0].d2 = {0}:bv[32]) && (st[0].d3 = {0}:bv[32]) && (st[0].d4 = {0}:bv[32]) && (st[0].d5 = {0}:bv[32]) && (st[0].d6 = {0}:bv[32]) && (st[0].d7 = {0}:bv[32]) && (st[0].ok = 0) && ((feed[t].p = 1) ? (st[t].w = ((((st[t-1].w14 >> {17}:bv[32]) | (st[t-1].w14 << {15}:bv[32])) ^ ((st[t-1].w14 >> {19}:bv[32]) | (st[t-1].w14 << {13}:bv[32])) ^ (st[t-1].w14 >> {10}:bv[32])) + st[t-1].w9 + (((st[t-1].w1 >> {7}:bv[32]) | (st[t-1].w1 << {25}:bv[32])) ^ ((st[t-1].w1 >> {18}:bv[32]) | (st[t-1].w1 << {14}:bv[32])) ^ (st[t-1].w1 >> {3}:bv[32])) + st[t-1].w0)) : (st[t].w = feed[t].m)) && (st[t].w0 = st[t-1].w1) && (st[t].w1 = st[t-1].w2) && (st[t].w2 = st[t-1].w3) && (st[t].w3 = st[t-1].w4) && (st[t].w4 = st[t-1].w5) && (st[t].w5 = st[t-1].w6) && (st[t].w6 = st[t-1].w7) && (st[t].w7 = st[t-1].w8) && (st[t].w8 = st[t-1].w9) && (st[t].w9 = st[t-1].w10) && (st[t].w10 = st[t-1].w11) && (st[t].w11 = st[t-1].w12) && (st[t].w12 = st[t-1].w13) && (st[t].w13 = st[t-1].w14) && (st[t].w14 = st[t-1].w15) && (st[t].w15 = st[t].w) && ((feed[t].r = 1) ? (st[t].pa = {1779033703}:bv[32]) : (st[t].pa = st[t-1].a)) && ((feed[t].r = 1) ? (st[t].pb = {3144134277}:bv[32]) : (st[t].pb = st[t-1].b)) && ((feed[t].r = 1) ? (st[t].pc = {1013904242}:bv[32]) : (st[t].pc = st[t-1].c)) && ((feed[t].r = 1) ? (st[t].pd = {2773480762}:bv[32]) : (st[t].pd = st[t-1].d)) && ((feed[t].r = 1) ? (st[t].pe = {1359893119}:bv[32]) : (st[t].pe = st[t-1].e)) && ((feed[t].r = 1) ? (st[t].pf = {2600822924}:bv[32]) : (st[t].pf = st[t-1].f)) && ((feed[t].r = 1) ? (st[t].pg = {528734635}:bv[32]) : (st[t].pg = st[t-1].g)) && ((feed[t].r = 1) ? (st[t].ph = {1541459225}:bv[32]) : (st[t].ph = st[t-1].h)) && (st[t].a = ((st[t].ph + (((st[t].pe >> {6}:bv[32]) | (st[t].pe << {26}:bv[32])) ^ ((st[t].pe >> {11}:bv[32]) | (st[t].pe << {21}:bv[32])) ^ ((st[t].pe >> {25}:bv[32]) | (st[t].pe << {7}:bv[32]))) + ((st[t].pe & st[t].pf) ^ ((st[t].pe)' & st[t].pg)) + feed[t].k + st[t].w) + ((((st[t].pa >> {2}:bv[32]) | (st[t].pa << {30}:bv[32])) ^ ((st[t].pa >> {13}:bv[32]) | (st[t].pa << {19}:bv[32])) ^ ((st[t].pa >> {22}:bv[32]) | (st[t].pa << {10}:bv[32]))) + ((st[t].pa & st[t].pb) ^ (st[t].pa & st[t].pc) ^ (st[t].pb & st[t].pc))))) && (st[t].b = st[t].pa) && (st[t].c = st[t].pb) && (st[t].d = st[t].pc) && (st[t].e = (st[t].pd + (st[t].ph + (((st[t].pe >> {6}:bv[32]) | (st[t].pe << {26}:bv[32])) ^ ((st[t].pe >> {11}:bv[32]) | (st[t].pe << {21}:bv[32])) ^ ((st[t].pe >> {25}:bv[32]) | (st[t].pe << {7}:bv[32]))) + ((st[t].pe & st[t].pf) ^ ((st[t].pe)' & st[t].pg)) + feed[t].k + st[t].w))) && (st[t].f = st[t].pe) && (st[t].g = st[t].pf) && (st[t].h = st[t].pg) && (st[t].d0 = ({1779033703}:bv[32] + st[t].a)) && (st[t].d1 = ({3144134277}:bv[32] + st[t].b)) && (st[t].d2 = ({1013904242}:bv[32] + st[t].c)) && (st[t].d3 = ({2773480762}:bv[32] + st[t].d)) && (st[t].d4 = ({1359893119}:bv[32] + st[t].e)) && (st[t].d5 = ({2600822924}:bv[32] + st[t].f)) && (st[t].d6 = ({528734635}:bv[32] + st[t].g)) && (st[t].d7 = ({1541459225}:bv[32] + st[t].h)) && (((st[t].d0 = feed[t].q0) && (st[t].d1 = feed[t].q1) && (st[t].d2 = feed[t].q2) && (st[t].d3 = feed[t].q3) && (st[t].d4 = feed[t].q4) && (st[t].d5 = feed[t].q5) && (st[t].d6 = feed[t].q6) && (st[t].d7 = feed[t].q7)) ? (st[t].ok = 1) : (st[t].ok = 0)).
+q

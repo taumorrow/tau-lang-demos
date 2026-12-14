@@ -1,0 +1,78 @@
+# ============================================================================
+# SHA-256 IN TAU - 00 READ ME FIRST
+# A hash function written as Tau lines, and questions about it
+# ============================================================================
+#
+# WHAT THIS IS
+# Nine small files (00 .. 08) that write the hash function SHA-256 in
+# Tau Language and let the engine decide statements about it. Tau
+# Language is the work of Ohad Asor and is developed by IDNI AG; this
+# series uses it. Every claim in the series is a query or a run in
+# the file itself.
+#
+# WHAT "POST-QUANTUM" MEANS HERE - AND WHAT IT DOES NOT
+# SHA-256 is not one of the post-quantum algorithms. Those are new
+# signature and key-encapsulation schemes, made to replace schemes
+# that a large quantum computer would break. SHA-256 is a hash
+# function: it turns a message (any message shorter than 2^64 bits)
+# into a fingerprint of 256 bits.
+#
+# Textbook knowledge, not shown in this series: Grover's search gives
+# a quantum computer a square-root speed-up for finding an input to a
+# given fingerprint - about 2^128 evaluations of the hash for 256-bit
+# fingerprints, one after the other, against about 2^256 classically.
+# For collisions (two inputs, one fingerprint) the generic classical
+# bound is about 2^128; the known quantum collision algorithms need
+# fewer evaluations only under strong assumptions about memory and
+# hardware, and are not considered a practical threat. That is why
+# SHA-256 is considered to keep a large margin against quantum
+# computers. The
+# literature has the exact statements; this series proves none of
+# them.
+#
+# The post-quantum schemes that rest on NOTHING but a hash function
+# are the hash-based signatures. The oldest and simplest is the
+# Lamport one-time signature. Its descendants (Winternitz chains,
+# Merkle trees, and a stateless standardized family) use the same
+# idea at scale. Parts 07 and 08 build and check a small Lamport
+# signature on top of the SHA-256 written in Tau.
+#
+# THE PARTS (read in order)
+#   01 words           32-bit words, wrap-around addition, rotation
+#                      made of two shifts
+#   02 choose_and_majority  the two bitwise functions of the round
+#   03 one_round       one round as a typed program - it loses nothing,
+#                      and the engine runs it backwards
+#   04 schedule        the message schedule: 16 words become 64
+#   05 one_block       a whole block as one run; the engine compares
+#                      the result with the published test values
+#   06 for_all_inputs  two spellings of the whole round are equal
+#   07 lamport_keys    a one-time key pair, hashed in Tau
+#   08 lamport_check   a signature accepted, two forgeries refused
+#
+# HOW TO READ THE OUTPUT
+# Queries start with n (normalize) and "all"; the engine answers with
+# result lines %1, %2, ... holding T or F. Consecutive equal answers
+# may share one %N slot - match answers by ORDER. A solve query prints
+# one line per member (s.a := ...). A run prints one record per step,
+# for example  st[64] := { ... ok: "1" }.
+#
+# Each query line declares the types it uses again, so that every
+# line also runs on its own; builds that keep a type across lines
+# print a note that the type is declared again. The note changes
+# no answer.
+#
+# Run me:  tau -q < sha256_00_read_me_first.tau
+# Verified against: Tau 0.7.0-alpha (alpha syntax may drift).
+# The script sha256_run_all.sh checks every file against its
+# EXPECTED lines.
+#
+# ONE QUERY TO CHECK YOUR SETUP (expected result: T)
+# ============================================================================
+
+# EXPECTED-RESULTS: T
+
+set charvar off
+n all x:bv[32] ((x + {0}:bv[32]) = x)
+# => T
+#    If you see T, the installation works - start with part 01.

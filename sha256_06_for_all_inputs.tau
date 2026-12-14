@@ -1,0 +1,73 @@
+# ============================================================================
+# SHA-256 IN TAU - 06 FOR ALL INPUTS
+# What a question decides that no run can show
+# ============================================================================
+#
+# Part 05 RAN the hash on three inputs. A program can do that too.
+# This part asks what no run can answer: statements about ALL inputs.
+#
+# The round has a second spelling: rotations with ^ in place of |, Ch
+# as g ^ (e & (f ^ g)), Maj as (a & b) | (c & (a | b)). Parts 01 and 02
+# showed each piece equal. Here the engine decides that the WHOLE
+# round is equal in both spellings - the new State records y and z
+# compared as a whole - for all 2^256 states and all w, k. A third
+# spelling, with a rotation by 12 in place of 13 in Sigma0, must come
+# out different: a question has to be able to say no.
+#
+# Run me:  tau -q < sha256_06_for_all_inputs.tau
+# Verified against: Tau 0.7.0-alpha (alpha syntax may drift).
+# ============================================================================
+
+# EXPECTED-RESULTS: T F T
+
+set charvar off
+# ============================================================================
+# 1. THE WHOLE ROUND, BOTH SPELLINGS
+# ============================================================================
+# Both spellings of the round, same input: is the new state the same?
+
+type w32 = bv[32]. type State = {a: w32, b: w32, c: w32, d: w32, e: w32, f: w32, g: w32, h: w32}. type Feed = {w: w32, k: w32}. n all s:State all x:Feed all y:State all z:State ((((y.a = ((s.h + (((s.e >> {6}:bv[32]) | (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) | (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) | (s.e << {7}:bv[32]))) + ((s.e & s.f) ^ ((s.e)' & s.g)) + x.k + x.w) + ((((s.a >> {2}:bv[32]) | (s.a << {30}:bv[32])) ^ ((s.a >> {13}:bv[32]) | (s.a << {19}:bv[32])) ^ ((s.a >> {22}:bv[32]) | (s.a << {10}:bv[32]))) + ((s.a & s.b) ^ (s.a & s.c) ^ (s.b & s.c))))) && (y.b = s.a) && (y.c = s.b) && (y.d = s.c) && (y.e = (s.d + (s.h + (((s.e >> {6}:bv[32]) | (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) | (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) | (s.e << {7}:bv[32]))) + ((s.e & s.f) ^ ((s.e)' & s.g)) + x.k + x.w))) && (y.f = s.e) && (y.g = s.f) && (y.h = s.g)) && ((z.a = ((s.h + (((s.e >> {6}:bv[32]) ^ (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) ^ (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) ^ (s.e << {7}:bv[32]))) + (s.g ^ (s.e & (s.f ^ s.g))) + x.k + x.w) + ((((s.a >> {2}:bv[32]) ^ (s.a << {30}:bv[32])) ^ ((s.a >> {13}:bv[32]) ^ (s.a << {19}:bv[32])) ^ ((s.a >> {22}:bv[32]) ^ (s.a << {10}:bv[32]))) + ((s.a & s.b) | (s.c & (s.a | s.b)))))) && (z.b = s.a) && (z.c = s.b) && (z.d = s.c) && (z.e = (s.d + (s.h + (((s.e >> {6}:bv[32]) ^ (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) ^ (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) ^ (s.e << {7}:bv[32]))) + (s.g ^ (s.e & (s.f ^ s.g))) + x.k + x.w))) && (z.f = s.e) && (z.g = s.f) && (z.h = s.g))) -> (y = z))
+# => T
+# Yes - all eight words, for every input.
+
+# ============================================================================
+# 2. CONTROL: A ROTATION BY 12 IN PLACE OF 13
+# ============================================================================
+# In Sigma0 the rotation by 13 is written as a rotation by 12. Is the
+# new state still the same?
+
+type w32 = bv[32]. type State = {a: w32, b: w32, c: w32, d: w32, e: w32, f: w32, g: w32, h: w32}. type Feed = {w: w32, k: w32}. n all s:State all x:Feed all y:State all z:State ((((y.a = ((s.h + (((s.e >> {6}:bv[32]) | (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) | (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) | (s.e << {7}:bv[32]))) + ((s.e & s.f) ^ ((s.e)' & s.g)) + x.k + x.w) + ((((s.a >> {2}:bv[32]) | (s.a << {30}:bv[32])) ^ ((s.a >> {13}:bv[32]) | (s.a << {19}:bv[32])) ^ ((s.a >> {22}:bv[32]) | (s.a << {10}:bv[32]))) + ((s.a & s.b) ^ (s.a & s.c) ^ (s.b & s.c))))) && (y.b = s.a) && (y.c = s.b) && (y.d = s.c) && (y.e = (s.d + (s.h + (((s.e >> {6}:bv[32]) | (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) | (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) | (s.e << {7}:bv[32]))) + ((s.e & s.f) ^ ((s.e)' & s.g)) + x.k + x.w))) && (y.f = s.e) && (y.g = s.f) && (y.h = s.g)) && ((z.a = ((s.h + (((s.e >> {6}:bv[32]) | (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) | (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) | (s.e << {7}:bv[32]))) + ((s.e & s.f) ^ ((s.e)' & s.g)) + x.k + x.w) + ((((s.a >> {2}:bv[32]) | (s.a << {30}:bv[32])) ^ ((s.a >> {12}:bv[32]) | (s.a << {20}:bv[32])) ^ ((s.a >> {22}:bv[32]) | (s.a << {10}:bv[32]))) + ((s.a & s.b) ^ (s.a & s.c) ^ (s.b & s.c))))) && (z.b = s.a) && (z.c = s.b) && (z.d = s.c) && (z.e = (s.d + (s.h + (((s.e >> {6}:bv[32]) | (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) | (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) | (s.e << {7}:bv[32]))) + ((s.e & s.f) ^ ((s.e)' & s.g)) + x.k + x.w))) && (z.f = s.e) && (z.g = s.f) && (z.h = s.g))) -> (y = z))
+# => F
+# No. The engine finds that a state exists where the two differ -
+# without being told which one.
+
+# ============================================================================
+# 3. TWO ROUNDS IN A ROW, BOTH SPELLINGS
+# ============================================================================
+# Two rounds one after the other, in both spellings. The state between
+# the rounds has a name of its own (m1 and m2). Is the state after
+# two rounds the same?
+
+type w32 = bv[32]. type State = {a: w32, b: w32, c: w32, d: w32, e: w32, f: w32, g: w32, h: w32}. type Feed = {w: w32, k: w32}. n all s:State all x:Feed all v:Feed all m1:State all m2:State all y:State all z:State ((((m1.a = ((s.h + (((s.e >> {6}:bv[32]) | (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) | (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) | (s.e << {7}:bv[32]))) + ((s.e & s.f) ^ ((s.e)' & s.g)) + x.k + x.w) + ((((s.a >> {2}:bv[32]) | (s.a << {30}:bv[32])) ^ ((s.a >> {13}:bv[32]) | (s.a << {19}:bv[32])) ^ ((s.a >> {22}:bv[32]) | (s.a << {10}:bv[32]))) + ((s.a & s.b) ^ (s.a & s.c) ^ (s.b & s.c))))) && (m1.b = s.a) && (m1.c = s.b) && (m1.d = s.c) && (m1.e = (s.d + (s.h + (((s.e >> {6}:bv[32]) | (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) | (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) | (s.e << {7}:bv[32]))) + ((s.e & s.f) ^ ((s.e)' & s.g)) + x.k + x.w))) && (m1.f = s.e) && (m1.g = s.f) && (m1.h = s.g)) && ((y.a = ((m1.h + (((m1.e >> {6}:bv[32]) | (m1.e << {26}:bv[32])) ^ ((m1.e >> {11}:bv[32]) | (m1.e << {21}:bv[32])) ^ ((m1.e >> {25}:bv[32]) | (m1.e << {7}:bv[32]))) + ((m1.e & m1.f) ^ ((m1.e)' & m1.g)) + v.k + v.w) + ((((m1.a >> {2}:bv[32]) | (m1.a << {30}:bv[32])) ^ ((m1.a >> {13}:bv[32]) | (m1.a << {19}:bv[32])) ^ ((m1.a >> {22}:bv[32]) | (m1.a << {10}:bv[32]))) + ((m1.a & m1.b) ^ (m1.a & m1.c) ^ (m1.b & m1.c))))) && (y.b = m1.a) && (y.c = m1.b) && (y.d = m1.c) && (y.e = (m1.d + (m1.h + (((m1.e >> {6}:bv[32]) | (m1.e << {26}:bv[32])) ^ ((m1.e >> {11}:bv[32]) | (m1.e << {21}:bv[32])) ^ ((m1.e >> {25}:bv[32]) | (m1.e << {7}:bv[32]))) + ((m1.e & m1.f) ^ ((m1.e)' & m1.g)) + v.k + v.w))) && (y.f = m1.e) && (y.g = m1.f) && (y.h = m1.g)) && ((m2.a = ((s.h + (((s.e >> {6}:bv[32]) ^ (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) ^ (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) ^ (s.e << {7}:bv[32]))) + (s.g ^ (s.e & (s.f ^ s.g))) + x.k + x.w) + ((((s.a >> {2}:bv[32]) ^ (s.a << {30}:bv[32])) ^ ((s.a >> {13}:bv[32]) ^ (s.a << {19}:bv[32])) ^ ((s.a >> {22}:bv[32]) ^ (s.a << {10}:bv[32]))) + ((s.a & s.b) | (s.c & (s.a | s.b)))))) && (m2.b = s.a) && (m2.c = s.b) && (m2.d = s.c) && (m2.e = (s.d + (s.h + (((s.e >> {6}:bv[32]) ^ (s.e << {26}:bv[32])) ^ ((s.e >> {11}:bv[32]) ^ (s.e << {21}:bv[32])) ^ ((s.e >> {25}:bv[32]) ^ (s.e << {7}:bv[32]))) + (s.g ^ (s.e & (s.f ^ s.g))) + x.k + x.w))) && (m2.f = s.e) && (m2.g = s.f) && (m2.h = s.g)) && ((z.a = ((m2.h + (((m2.e >> {6}:bv[32]) ^ (m2.e << {26}:bv[32])) ^ ((m2.e >> {11}:bv[32]) ^ (m2.e << {21}:bv[32])) ^ ((m2.e >> {25}:bv[32]) ^ (m2.e << {7}:bv[32]))) + (m2.g ^ (m2.e & (m2.f ^ m2.g))) + v.k + v.w) + ((((m2.a >> {2}:bv[32]) ^ (m2.a << {30}:bv[32])) ^ ((m2.a >> {13}:bv[32]) ^ (m2.a << {19}:bv[32])) ^ ((m2.a >> {22}:bv[32]) ^ (m2.a << {10}:bv[32]))) + ((m2.a & m2.b) | (m2.c & (m2.a | m2.b)))))) && (z.b = m2.a) && (z.c = m2.b) && (z.d = m2.c) && (z.e = (m2.d + (m2.h + (((m2.e >> {6}:bv[32]) ^ (m2.e << {26}:bv[32])) ^ ((m2.e >> {11}:bv[32]) ^ (m2.e << {21}:bv[32])) ^ ((m2.e >> {25}:bv[32]) ^ (m2.e << {7}:bv[32]))) + (m2.g ^ (m2.e & (m2.f ^ m2.g))) + v.k + v.w))) && (z.f = m2.e) && (z.g = m2.f) && (z.h = m2.g))) -> (y = z))
+# => T
+# Yes.
+# ============================================================================
+# WHAT TO TAKE AWAY
+# HOW FAR THIS GOES
+# The questions here ask about one or two rounds. A question about a
+# whole block chains 64 rounds. The files sha256/sha256_edge_rounds_2,
+# _4 and _8 ask the same question about the new a for 2, 4 and 8
+# chained rounds; they let the reader measure how the time to decide
+# changes with the number of rounds on a given machine and build.
+# They are not part of the checked series.
+#
+# 1. The engine decides that two spellings of a round are the same
+#    function, and that a spelling with a rotation by 12 in place of
+#    13 is not.
+# 2. These are statements about all inputs - no run can make them.
+# 3. The engine decides equality of spellings; it does NOT decide
+#    whether a hash function is secure. Security is a question about
+#    what an attacker can compute, and no query here asks it.
+#
+# NEXT: part 07 - a one-time signature on top of the hash.
+# ============================================================================

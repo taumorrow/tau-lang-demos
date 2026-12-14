@@ -1,0 +1,96 @@
+# ============================================================================
+# SHA-256 IN TAU - 04 SCHEDULE
+# Sixteen words become sixty-four, with a window that remembers
+# ============================================================================
+#
+# A block of the message is 512 bits: 16 words W0 .. W15. The 64
+# rounds need 64 words. The schedule makes the other 48:
+#
+#   W[t] = sigma1(W[t-2]) + W[t-7] + sigma0(W[t-15]) + W[t-16]
+#   sigma0(x) = rotr(x,7)  ^ rotr(x,18) ^ (x >> 3)
+#   sigma1(x) = rotr(x,17) ^ rotr(x,19) ^ (x >> 10)
+#
+# How a message becomes 16 words: the bytes in order, four to a word,
+# the first byte in the highest eight bits of the word (big-endian);
+# then one byte 0x80; then zero bytes; and the length of the message
+# in bits in the last two words. The writer of the input lines does
+# this packing, not the engine.
+#
+# The run keeps the last 16 words in its own output - a window
+# w0 .. w15 that moves one place per step. It is the first program of
+# the series with a memory: a line may read the record of the step
+# before, written st4[t-1].
+#
+# Run me:  tau -q < sha256_04_schedule.tau
+# Verified against: Tau 0.7.0-alpha (alpha syntax may drift).
+# ============================================================================
+
+# EXPECTED-RESULTS: T T F
+# EXPECTED-FIELDS: st4[20] w0=1903326068 w1=1970698104 w2=2038071296 w3=0 w4=0 w5=0 w6=0 w7=0 w8=0 w9=0 w10=0 w11=208 w12=2803793118 w13=3036474185 w14=3522344650 w15=3496016415 w=3496016415
+
+set charvar off
+# ============================================================================
+# 1. SIGMA0 PASSES THROUGH XOR
+# ============================================================================
+# sigma0 is made of rotations, a shift and XOR. Does it pass through
+# XOR like a rotation (part 01, question 5)?
+
+n all x:bv[32] all y:bv[32] (((((x ^ y) >> {7}:bv[32]) | ((x ^ y) << {25}:bv[32])) ^ (((x ^ y) >> {18}:bv[32]) | ((x ^ y) << {14}:bv[32])) ^ ((x ^ y) >> {3}:bv[32])) = ((((x >> {7}:bv[32]) | (x << {25}:bv[32])) ^ ((x >> {18}:bv[32]) | (x << {14}:bv[32])) ^ (x >> {3}:bv[32])) ^ (((y >> {7}:bv[32]) | (y << {25}:bv[32])) ^ ((y >> {18}:bv[32]) | (y << {14}:bv[32])) ^ (y >> {3}:bv[32]))))
+# => T
+# Yes.
+
+# ============================================================================
+# 2. SIGMA0 LOSES NOTHING
+# ============================================================================
+# If sigma0 gives the same word for x and y, were x and y the same?
+
+n all x:bv[32] all y:bv[32] (((((x >> {7}:bv[32]) | (x << {25}:bv[32])) ^ ((x >> {18}:bv[32]) | (x << {14}:bv[32])) ^ (x >> {3}:bv[32])) = (((y >> {7}:bv[32]) | (y << {25}:bv[32])) ^ ((y >> {18}:bv[32]) | (y << {14}:bv[32])) ^ (y >> {3}:bv[32]))) -> (x = y))
+# => T
+# Yes.
+
+# ============================================================================
+# 3. CONTROL: SIGMA0 WITHOUT ITS SHIFT
+# ============================================================================
+# Leave out the shift x >> 3: only the two rotations remain. Does
+# that still keep different words apart?
+
+n all x:bv[32] all y:bv[32] (((((x >> {7}:bv[32]) | (x << {25}:bv[32])) ^ ((x >> {18}:bv[32]) | (x << {14}:bv[32]))) = (((y >> {7}:bv[32]) | (y << {25}:bv[32])) ^ ((y >> {18}:bv[32]) | (y << {14}:bv[32])))) -> (x = y))
+# => F
+# No. The word with all 32 bits on is the same after every rotation,
+# so the XOR of two rotations of it is 0 - the same as for the word 0.
+# It is the shift, the part that drops bits, that makes sigma0 lose
+# nothing.
+# ============================================================================
+# THE RUN
+# 20 records: the 16 words of the 26-byte message
+# "abcdefghijklmnopqrstuvwxyz" with p = 0 (load), then 4 records with
+# p = 1 (compute). Step 20 holds W16 .. W19 in its last four window
+# places. Each of these four words reads sigma0 of a word that is not
+# 0 (W1 .. W4 carry letters of the message), and W17 .. W19 also read
+# sigma1 of a word that is not 0. The values in the header come from
+# sha256/reference.py.
+#
+# The run is the last thing in this file.
+# ============================================================================
+
+type w32 = bv[32]. type In4 = {m: w32, p: sbf}. type Win = {w0: w32, w1: w32, w2: w32, w3: w32, w4: w32, w5: w32, w6: w32, w7: w32, w8: w32, w9: w32, w10: w32, w11: w32, w12: w32, w13: w32, w14: w32, w15: w32, w: w32}. in4:In4 := in console. st4:Win := out console. run (st4[0].w0 = {0}:bv[32]) && (st4[0].w1 = {0}:bv[32]) && (st4[0].w2 = {0}:bv[32]) && (st4[0].w3 = {0}:bv[32]) && (st4[0].w4 = {0}:bv[32]) && (st4[0].w5 = {0}:bv[32]) && (st4[0].w6 = {0}:bv[32]) && (st4[0].w7 = {0}:bv[32]) && (st4[0].w8 = {0}:bv[32]) && (st4[0].w9 = {0}:bv[32]) && (st4[0].w10 = {0}:bv[32]) && (st4[0].w11 = {0}:bv[32]) && (st4[0].w12 = {0}:bv[32]) && (st4[0].w13 = {0}:bv[32]) && (st4[0].w14 = {0}:bv[32]) && (st4[0].w15 = {0}:bv[32]) && (st4[0].w = {0}:bv[32]) && ((in4[t].p = 1) ? (st4[t].w = ((((st4[t-1].w14 >> {17}:bv[32]) | (st4[t-1].w14 << {15}:bv[32])) ^ ((st4[t-1].w14 >> {19}:bv[32]) | (st4[t-1].w14 << {13}:bv[32])) ^ (st4[t-1].w14 >> {10}:bv[32])) + st4[t-1].w9 + (((st4[t-1].w1 >> {7}:bv[32]) | (st4[t-1].w1 << {25}:bv[32])) ^ ((st4[t-1].w1 >> {18}:bv[32]) | (st4[t-1].w1 << {14}:bv[32])) ^ (st4[t-1].w1 >> {3}:bv[32])) + st4[t-1].w0)) : (st4[t].w = in4[t].m)) && (st4[t].w0 = st4[t-1].w1) && (st4[t].w1 = st4[t-1].w2) && (st4[t].w2 = st4[t-1].w3) && (st4[t].w3 = st4[t-1].w4) && (st4[t].w4 = st4[t-1].w5) && (st4[t].w5 = st4[t-1].w6) && (st4[t].w6 = st4[t-1].w7) && (st4[t].w7 = st4[t-1].w8) && (st4[t].w8 = st4[t-1].w9) && (st4[t].w9 = st4[t-1].w10) && (st4[t].w10 = st4[t-1].w11) && (st4[t].w11 = st4[t-1].w12) && (st4[t].w12 = st4[t-1].w13) && (st4[t].w13 = st4[t-1].w14) && (st4[t].w14 = st4[t-1].w15) && (st4[t].w15 = st4[t].w)
+{ m: "1633837924", p: "0" }
+{ m: "1701209960", p: "0" }
+{ m: "1768581996", p: "0" }
+{ m: "1835954032", p: "0" }
+{ m: "1903326068", p: "0" }
+{ m: "1970698104", p: "0" }
+{ m: "2038071296", p: "0" }
+{ m: "0", p: "0" }
+{ m: "0", p: "0" }
+{ m: "0", p: "0" }
+{ m: "0", p: "0" }
+{ m: "0", p: "0" }
+{ m: "0", p: "0" }
+{ m: "0", p: "0" }
+{ m: "0", p: "0" }
+{ m: "208", p: "0" }
+{ m: "0", p: "1" }
+{ m: "0", p: "1" }
+{ m: "0", p: "1" }
+{ m: "0", p: "1" }

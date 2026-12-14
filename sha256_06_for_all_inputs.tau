@@ -52,7 +52,6 @@ type w32 = bv[32]. type State = {a: w32, b: w32, c: w32, d: w32, e: w32, f: w32,
 # => T
 # Yes.
 # ============================================================================
-# WHAT TO TAKE AWAY
 # HOW FAR THIS GOES
 # The questions here ask about one or two rounds. A question about a
 # whole block chains 64 rounds. The files sha256/sha256_edge_rounds_2,
@@ -61,6 +60,7 @@ type w32 = bv[32]. type State = {a: w32, b: w32, c: w32, d: w32, e: w32, f: w32,
 # changes with the number of rounds on a given machine and build.
 # They are not part of the checked series.
 #
+# WHAT TO TAKE AWAY
 # 1. The engine decides that two spellings of a round are the same
 #    function, and that a spelling with a rotation by 12 in place of
 #    13 is not.

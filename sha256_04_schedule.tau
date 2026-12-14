@@ -67,8 +67,8 @@ n all x:bv[32] all y:bv[32] (((((x >> {7}:bv[32]) | (x << {25}:bv[32])) ^ ((x >>
 # p = 1 (compute). Step 20 holds W16 .. W19 in its last four window
 # places. Each of these four words reads sigma0 of a word that is not
 # 0 (W1 .. W4 carry letters of the message), and W17 .. W19 also read
-# sigma1 of a word that is not 0. The values in the header come from
-# sha256/reference.py.
+# sigma1 of a word that is not 0. The values in the header were
+# computed with the functions of sha256/reference.py.
 #
 # The run is the last thing in this file.
 # ============================================================================

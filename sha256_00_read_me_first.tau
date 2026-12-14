@@ -64,8 +64,8 @@
 #
 # Run me:  tau -q < sha256_00_read_me_first.tau
 # Verified against: Tau 0.7.0-alpha (alpha syntax may drift).
-# The script sha256_run_all.sh checks every file against its
-# EXPECTED lines.
+# The script sha256_run_all.sh checks every file against the
+# EXPECTED lines in its header.
 #
 # ONE QUERY TO CHECK YOUR SETUP (expected result: T)
 # ============================================================================

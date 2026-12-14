@@ -31,7 +31,6 @@
 # one block per secret (steps 64, 128, 192, 256). A secret of 32 bytes
 # is one block: its 8 words, the word 0x80000000, six zero words and
 # the length 256.
-# The block program is the one of part 05.
 #
 # Run me:  tau -q < sha256_07_lamport_keys.tau
 # Verified against: Tau 0.7.0-alpha (alpha syntax may drift).

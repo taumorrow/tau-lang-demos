@@ -20,7 +20,7 @@
 # state comes in as a record and goes out as a record.
 #
 # Records are compared as a whole: y = z for two State records means
-# all eight members are equal (the advanced ADT tutorial proves that
+# all eight members are equal (adt_tutorial_advanced.tau proves that
 # a tuple is exactly its members).
 #
 # Run me:  tau -q < sha256_03_one_round.tau
@@ -78,7 +78,7 @@ type w32 = bv[32]. type State = {a: w32, b: w32, c: w32, d: w32, e: w32, f: w32,
 # In hexadecimal the first output starts a = 5d6aebcd and has
 # e = fa2a4622; NIST publishes examples with intermediate values for
 # "abc" that a reader can compare it with. The values in the header
-# come from sha256/reference.py.
+# were computed with the functions of sha256/reference.py.
 #
 # The run is the last thing in this file: a console stream reads every
 # further line as a round.
